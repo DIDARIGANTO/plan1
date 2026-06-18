@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>2ГИС · Планирование оплат РГП</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  :root{
+    --bg:#0E1117; --panel:#161B24; --panel-2:#1B2230; --line:#26303F;
+    --ink-1:#EAF0F7; --ink-2:#9FB0C3; --ink-3:#5E7088; --ink-3b:#637588;
+    --accent:#3DD68C; --accent-2:#2BB673; --good:#3DD68C; --warn:#F2B544; --bad:#F2685A;
+    --mono:'JetBrains Mono','SF Mono',ui-monospace,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body,#root{margin:0;padding:0;min-height:100%;background:var(--bg)}
+  body{font-family:Inter,system-ui,-apple-system,sans-serif;color:var(--ink-1);-webkit-font-smoothing:antialiased}
+  input,select,button{font-family:inherit}
+  input[type=number]{-moz-appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  ::-webkit-scrollbar{width:8px;height:8px}
+  ::-webkit-scrollbar-thumb{background:var(--line);border-radius:99px}
+
+  .wrap{max-width:1280px;margin:0 auto;padding:28px 24px 60px}
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:24px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .brand-mark{font-weight:800;font-size:13px;letter-spacing:.06em;color:var(--accent);font-family:var(--mono)}
+  .brand-dot{width:4px;height:4px;border-radius:99px;background:var(--ink-3b)}
+  .brand-sub{font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.1em}
+  h1{margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em;line-height:1.15}
+  .head-actions{display:flex;align-items:center;gap:12px}
+  .ghost-btn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--line);color:var(--ink-2);padding:7px 12px;border-radius:8px;font-size:12px;cursor:pointer;font-weight:500}
+  .save{font-size:11px;font-family:var(--mono);color:var(--ink-3b);letter-spacing:.05em;transition:.2s}
+  .save.on{color:var(--accent)}
+
+  .hero{display:flex;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+  .hero-main{flex:2 1 420px;background:linear-gradient(135deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:16px;padding:22px 24px}
+  .hero-label{font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.12em;margin-bottom:8px}
+  .hero-num{font-size:46px;font-weight:800;letter-spacing:-0.03em;font-family:var(--mono);line-height:1}
+  .hero-meta{font-size:13px;color:var(--ink-2);margin-top:10px}
+  .sep{margin:0 8px;color:var(--ink-3b)}
+  .hero-bonus{flex:1 1 220px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px 24px;display:flex;align-items:center;gap:16px}
+  .bonus-ico{width:42px;height:42px;border-radius:11px;display:grid;place-items:center;background:rgba(61,214,140,.12);color:var(--accent);flex-shrink:0}
+  .bonus-label{font-size:12px;color:var(--ink-2);text-transform:uppercase;letter-spacing:.08em}
+  .bonus-num{font-size:28px;font-weight:800;font-family:var(--mono);letter-spacing:-0.02em;margin-top:4px}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:22px}
+  .catcard{text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;cursor:pointer;transition:.18s}
+  .catcard:hover{border-color:var(--accent-2);transform:translateY(-2px)}
+  .catcard.active{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+  .cat-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  .cat-name{font-size:13px;font-weight:600;color:var(--ink-2);text-transform:uppercase;letter-spacing:.06em}
+  .cat-count{font-size:11px;font-family:var(--mono);color:var(--ink-3b);background:var(--panel-2);padding:2px 8px;border-radius:99px}
+  .cat-fore{font-size:24px;font-weight:800;font-family:var(--mono);letter-spacing:-0.02em}
+  .cat-unit{font-size:11px;font-weight:500;color:var(--ink-3b);letter-spacing:0}
+  .cat-plan{font-size:11.5px;color:var(--ink-3b);margin-top:5px;margin-bottom:12px;font-family:var(--mono)}
+  .cat-bar{height:5px;background:var(--line);border-radius:99px;overflow:hidden}
+  .cat-bar-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
+
+  .split{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}
+  .table-col{flex:3 1 640px;min-width:0}
+  .toolbar{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px}
+  .tab{background:transparent;border:none;color:var(--ink-2);padding:7px 13px;border-radius:7px;font-size:13px;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap}
+  .tab:hover{color:var(--ink-1)}
+  .tab.on{background:var(--panel-2);color:var(--ink-1)}
+  .search{flex:1 1 200px;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:0 12px;height:38px}
+  .search input{flex:1;background:transparent;border:none;outline:none;color:var(--ink-1);font-size:13px}
+  .add-btn{display:inline-flex;align-items:center;gap:6px;background:var(--accent);color:#06231A;border:none;padding:9px 14px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer}
+
+  .table-head{display:flex;gap:10px;padding:0 12px 8px;font-size:11px;color:var(--ink-3b);text-transform:uppercase;letter-spacing:.06em;font-weight:600;border-bottom:1px solid var(--line)}
+  .empty{padding:40px 16px;text-align:center;color:var(--ink-3b);font-size:13px;border:1px dashed var(--line);border-radius:12px;margin-top:12px}
+
+  .row{border-bottom:1px solid var(--line);transition:.15s}
+  .row:hover{background:rgba(255,255,255,.015)}
+  .rowmain{display:flex;gap:10px;align-items:center;padding:10px 12px}
+  .cell-text{width:100%;background:transparent;border:1px solid transparent;border-radius:7px;color:var(--ink-1);font-size:13.5px;font-weight:600;padding:5px 7px;transition:.15s}
+  .cell-text:hover{border-color:var(--line)}
+  .cell-text:focus{outline:none;border-color:var(--accent);background:var(--panel)}
+  .catsel{margin-top:3px;background:transparent;border:none;color:var(--ink-3b);font-size:11px;cursor:pointer;padding:2px 4px;border-radius:5px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.04em}
+  .catsel:hover{color:var(--ink-2);background:var(--panel-2)}
+  .catsel:focus{outline:none}
+  .cell-num{width:100%;background:var(--panel-2);border:1px solid transparent;border-radius:7px;color:var(--ink-1);font-size:13px;font-family:var(--mono);text-align:right;padding:6px 8px;transition:.15s}
+  .cell-num:hover{border-color:var(--line)}
+  .cell-num:focus{outline:none;border-color:var(--accent)}
+  .probpick{display:flex;gap:3px;background:var(--panel-2);padding:3px;border-radius:8px}
+  .prob{border:none;background:transparent;color:var(--ink-3b);font-size:10.5px;font-weight:600;padding:4px 7px;border-radius:6px;cursor:pointer;transition:.13s;white-space:nowrap;font-family:var(--mono)}
+  .prob:hover{color:var(--ink-2)}
+  .prob.high.on{background:rgba(61,214,140,.16);color:var(--accent)}
+  .prob.mid.on{background:rgba(242,181,68,.16);color:var(--warn)}
+  .prob.low.on{background:rgba(242,104,90,.16);color:var(--bad)}
+  .status{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;font-size:12px;font-weight:600;padding:6px 8px;cursor:pointer;width:100%}
+  .status:focus{outline:none;border-color:var(--accent)}
+  .status.good{color:var(--good)} .status.warn{color:var(--warn)} .status.bad{color:var(--bad)} .status.neutral{color:var(--ink-2)}
+  .cell-date{background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--ink-2);font-size:12px;padding:6px 7px;cursor:pointer;width:100%;font-family:var(--mono)}
+  .cell-date:focus{outline:none;border-color:var(--accent)}
+  .cell-date.over{color:var(--bad);border-color:rgba(242,104,90,.4)}
+  .cell-date::-webkit-calendar-picker-indicator{filter:invert(.6)}
+  .rowtoggle{width:28px;height:28px;display:grid;place-items:center;background:transparent;border:none;color:var(--ink-3b);cursor:pointer;border-radius:6px;flex-shrink:0}
+  .rowtoggle:hover{background:var(--panel-2);color:var(--ink-1)}
+  .chev{transition:.15s}
+  .rowdetail{display:flex;gap:14px;align-items:flex-end;padding:4px 14px 16px 14px;animation:slide .15s ease}
+  @keyframes slide{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+  .dlabel{display:block;font-size:10.5px;color:var(--ink-3b);text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px;font-weight:600}
+  .dinput{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:7px;color:var(--ink-1);font-size:13px;padding:8px 10px}
+  .dinput:focus{outline:none;border-color:var(--accent)}
+  .delbtn{display:inline-flex;align-items:center;gap:6px;background:transparent;border:1px solid rgba(242,104,90,.3);color:var(--bad);padding:8px 12px;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .delbtn:hover{background:rgba(242,104,90,.1)}
+
+  .addrow{display:flex;gap:8px;align-items:center;padding:12px;background:var(--panel);border:1px solid var(--accent);border-radius:12px;margin:12px 0;animation:slide .15s ease;flex-wrap:wrap}
+  .ainput{flex:1;min-width:110px;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--ink-1);font-size:13px;padding:8px 10px}
+  .ainput:focus{outline:none;border-color:var(--accent)}
+  .addconfirm{background:var(--accent);color:#06231A;border:none;padding:9px 16px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer}
+  .addconfirm:disabled{opacity:.4;cursor:not-allowed}
+  .addcancel{width:36px;height:36px;display:grid;place-items:center;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;color:var(--ink-2);cursor:pointer}
+
+  .aside{flex:1 1 280px;display:flex;flex-direction:column;gap:16px;position:sticky;top:16px}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+  .panel-head{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;margin-bottom:14px;color:var(--ink-1)}
+  .aside-empty{font-size:12.5px;color:var(--ink-3b)}
+  .deadline{display:flex;align-items:center;gap:10px;padding:9px 10px;background:var(--panel-2);border-radius:9px;border-left:2px solid var(--line)}
+  .deadline.over{border-left-color:var(--bad)}
+  .dl-date{display:flex;align-items:center;gap:5px;font-size:11.5px;font-family:var(--mono);font-weight:600;min-width:64px}
+  .deadline.over .dl-date{color:var(--bad)}
+  .dl-client{flex:1;font-size:12.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .dl-sum{font-size:12px;font-family:var(--mono);font-weight:600;color:var(--ink-1)}
+
+  .status-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .statusbox{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:11px 12px;background:var(--panel-2);border-radius:10px;border:1px solid var(--line)}
+  .statusbox.good{color:var(--good)} .statusbox.warn{color:var(--warn)} .statusbox.bad{color:var(--bad)} .statusbox.neutral{color:var(--ink-2)}
+  .sb-count{font-size:22px;font-weight:800;font-family:var(--mono);line-height:1;margin-left:auto}
+  .sb-label{font-size:11px;color:var(--ink-2);width:100%;margin-top:2px}
+
+  .mb-top{display:flex;justify-content:space-between;margin-bottom:4px}
+  .mb-name{font-size:12.5px;color:var(--ink-2)}
+  .mb-val{font-size:12px;font-family:var(--mono);font-weight:600;color:var(--ink-1)}
+  .mb-track{height:6px;background:var(--line);border-radius:99px;overflow:hidden}
+  .mb-fill{height:100%;border-radius:99px;transition:width .4s}
+
+  .cov-top{display:flex;justify-content:space-between;margin-bottom:5px}
+  .cov-label{font-size:11px;color:var(--ink-3b);font-family:var(--mono);letter-spacing:.05em}
+  .cov-pct{font-size:13px;font-weight:700;font-family:var(--mono)}
+  .cov-track{height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+  .cov-fill{height:100%;border-radius:99px;transition:width .4s cubic-bezier(.2,.8,.2,1)}
+
+  .foot{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--ink-3b);line-height:1.6}
+
+  @media(max-width:880px){
+    .rowmain{flex-wrap:wrap}
+    .rowmain>div{flex:1 1 45% !important}
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useMemo, useCallback } = React;
+
+/* ─── Иконки (минимальные SVG, чтобы не тянуть лишние библиотеки) ─── */
+const Ico = ({ d, size = 16, ...p }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...p}>{d}</svg>
+);
+const Plus       = (p) => <Ico {...p} d={<><path d="M12 5v14"/><path d="M5 12h14"/></>} />;
+const Trash2     = (p) => <Ico {...p} d={<><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></>} />;
+const Calendar   = (p) => <Ico {...p} d={<><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>} />;
+const Award      = (p) => <Ico {...p} d={<><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></>} />;
+const Target     = (p) => <Ico {...p} d={<><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></>} />;
+const RefreshCw  = (p) => <Ico {...p} d={<><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></>} />;
+const ChevronDown= (p) => <Ico {...p} d={<polyline points="6 9 12 15 18 9"/>} />;
+const Search     = (p) => <Ico {...p} d={<><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></>} />;
+const CircleDot  = (p) => <Ico {...p} d={<><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/></>} />;
+const CheckCircle2=(p) => <Ico {...p} d={<><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></>} />;
+const Clock      = (p) => <Ico {...p} d={<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>} />;
+const AlertTriangle=(p)=> <Ico {...p} d={<><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></>} />;
+const X          = (p) => <Ico {...p} d={<><path d="M18 6 6 18"/><path d="m6 6 12 12"/></>} />;
+
+/* ─── Логика панели ─── */
+const BONUS_RATE = 0.05;
+const STORE_KEY = "rgp:v2:state";
+
+const CATS = [
+  { id: "renewals", label: "Продления" },
+  { id: "new",      label: "Наработки" },
+  { id: "upsell",   label: "Допродажи / Возвраты" },
+];
+const PROB = {
+  high: { label: "70–80%", w: 0.75 },
+  mid:  { label: "50 / 50", w: 0.5 },
+  low:  { label: "< 30%", w: 0.25 },
+};
+const STATUS = {
+  planned: { label: "Запланировано", icon: CircleDot,    tone: "neutral" },
+  pending: { label: "В работе",       icon: Clock,        tone: "warn" },
+  paid:    { label: "Оплачено",        icon: CheckCircle2, tone: "good" },
+  lost:    { label: "Отказ",           icon: X,            tone: "bad" },
+};
+
+const fmt = (n) => (Math.round(Number(n) || 0)).toLocaleString("ru-RU");
+const todayISO = () => new Date().toISOString().slice(0, 10);
+const uid = () => Math.random().toString(36).slice(2, 9);
+const seed = () => [];
+function dPlus(days){ const d = new Date(); d.setDate(d.getDate()+days); return d.toISOString().slice(0,10); }
+
+const store = {
+  get(key){ try{ const v = localStorage.getItem(key); return v==null?null:{value:v}; }catch(e){ return null; } },
+  set(key,value){ try{ localStorage.setItem(key,value); }catch(e){} },
+};
+
+function App(){
+  const [rows,setRows] = useState(null);
+  const [tab,setTab]   = useState("all");
+  const [q,setQ]       = useState("");
+  const [saving,setSaving] = useState(false);
+  const [adding,setAdding] = useState(false);
+
+  useEffect(()=>{
+    const r = store.get(STORE_KEY);
+    setRows(r && r.value ? JSON.parse(r.value) : seed());
+  },[]);
+
+  const persist = useCallback((next)=>{
+    setSaving(true);
+    store.set(STORE_KEY, JSON.stringify(next));
+    setTimeout(()=>setSaving(false),350);
+  },[]);
+  const update = useCallback((next)=>{ setRows(next); persist(next); },[persist]);
+  const patch  = (id,field,val)=> update(rows.map(r=> r.id===id ? {...r,[field]:val} : r));
+  const remove = (id)=> update(rows.filter(r=> r.id!==id));
+  const add    = (row)=>{ update([{id:uid(),...row},...rows]); setAdding(false); };
+  const resetAll=()=>{ if(confirm("Очистить все строки? Панель станет пустой.")) update(seed()); };
+
+  const filtered = useMemo(()=>{
+    if(!rows) return [];
+    return rows.filter(r=>{
+      if(tab!=="all" && r.cat!==tab) return false;
+      if(q && !(`${r.client} ${r.note}`.toLowerCase().includes(q.toLowerCase()))) return false;
+      return true;
+    });
+  },[rows,tab,q]);
+
+  const calc = useMemo(()=>{
+    const base = rows || [];
+    const sum = (arr,f)=> arr.reduce((a,r)=> a + (Number(r[f])||0), 0);
+    const forecast = (arr)=> arr.reduce((a,r)=>{
+      if(r.status==="paid") return a + (Number(r.fact)||Number(r.plan)||0);
+      if(r.status==="lost") return a;
+      return a + (Number(r.plan)||0) * (PROB[r.prob]?.w ?? 0.5);
+    },0);
+    const byCat = {};
+    CATS.forEach(c=>{
+      const arr = base.filter(r=> r.cat===c.id);
+      const f = forecast(arr);
+      byCat[c.id] = { plan:sum(arr,"plan"), fact:sum(arr.filter(r=>r.status==="paid"),"fact"), forecast:f, bonus:f*BONUS_RATE, count:arr.length };
+    });
+    const all = { plan:sum(base,"plan"), fact:sum(base.filter(r=>r.status==="paid"),"fact"), forecast:forecast(base) };
+    all.bonus = all.forecast * BONUS_RATE;
+    all.coverage = all.plan ? all.forecast/all.plan : 0;
+    all.factPaid = all.fact;
+    all.gap = Math.max(0, all.plan - all.forecast);
+    const statusCount = { planned:0,pending:0,paid:0,lost:0 };
+    base.forEach(r=>{ statusCount[r.status] = (statusCount[r.status]||0)+1; });
+    const today = todayISO();
+    const soon = base.filter(r=> r.status!=="paid" && r.status!=="lost" && r.due)
+      .map(r=>({...r, overdue:r.due<today}))
+      .sort((a,b)=> a.due<b.due?-1:1);
+    return { byCat, all, soon, statusCount };
+  },[rows]);
+
+  if(!rows){
+    return (
+      <div className="wrap" style={{display:"grid",placeItems:"center",minHeight:400}}>
+        <div style={{color:"var(--ink-3)",fontFamily:"var(--mono)",letterSpacing:".08em"}}>ЗАГРУЗКА ПАНЕЛИ…</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="wrap">
+      <header className="head">
+        <div>
+          <div className="brand">
+            <span className="brand-mark">2ГИС</span>
+            <span className="brand-dot"></span>
+            <span className="brand-sub">моё планирование оплат · РГП</span>
+          </div>
+          <h1>Моя воронка продлений и прогноз закрытия</h1>
+        </div>
+        <div className="head-actions">
+          <span className={"save"+(saving?" on":"")}>{saving?"сохранение…":"сохранено"}</span>
+          <button className="ghost-btn" onClick={resetAll} title="Очистить все строки"><RefreshCw size={14}/> очистить</button>
+        </div>
+      </header>
+
+      <section className="hero">
+        <div className="hero-main">
+          <div className="hero-label">Прогноз закрытия месяца, ₸</div>
+          <div className="hero-num">{fmt(calc.all.forecast)}</div>
+          <div className="hero-meta">
+            из плана <b style={{color:"var(--ink-1)"}}>{fmt(calc.all.plan)} ₸</b>
+            <span className="sep">·</span>
+            факт оплачено <b style={{color:"var(--good)"}}>{fmt(calc.all.fact)} ₸</b>
+          </div>
+          <Coverage value={calc.all.coverage}/>
+        </div>
+        <div className="hero-bonus">
+          <div className="bonus-ico"><Award size={18}/></div>
+          <div>
+            <div className="bonus-label">Потенциал бонусов · 5%</div>
+            <div className="bonus-num">{fmt(calc.all.bonus)} ₸</div>
+          </div>
+        </div>
+      </section>
+
+      <section className="cards">
+        {CATS.map(c=>{
+          const d = calc.byCat[c.id];
+          const cov = d.plan ? d.forecast/d.plan : 0;
+          return (
+            <button key={c.id} className={"catcard"+(tab===c.id?" active":"")} onClick={()=>setTab(tab===c.id?"all":c.id)}>
+              <div className="cat-top"><span className="cat-name">{c.label}</span><span className="cat-count">{d.count}</span></div>
+              <div className="cat-fore">{fmt(d.forecast)} <span className="cat-unit">₸ прогноз</span></div>
+              <div className="cat-plan">план {fmt(d.plan)} · бонус {fmt(d.bonus)}</div>
+              <div className="cat-bar"><div className="cat-bar-fill" style={{width:Math.min(100,cov*100)+"%"}}></div></div>
+            </button>
+          );
+        })}
+      </section>
+
+      <div className="split">
+        <div className="table-col">
+          <div className="toolbar">
+            <div className="tabs">
+              <button className={"tab"+(tab==="all"?" on":"")} onClick={()=>setTab("all")}>Все</button>
+              {CATS.map(c=> <button key={c.id} className={"tab"+(tab===c.id?" on":"")} onClick={()=>setTab(c.id)}>{c.label}</button>)}
+            </div>
+            <div className="search">
+              <Search size={14} style={{color:"var(--ink-3)"}}/>
+              <input placeholder="клиент, комментарий…" value={q} onChange={e=>setQ(e.target.value)}/>
+              {q && <X size={14} style={{cursor:"pointer",color:"var(--ink-3)"}} onClick={()=>setQ("")}/>}
+            </div>
+            <button className="add-btn" onClick={()=>setAdding(true)}><Plus size={15}/> Клиент</button>
+          </div>
+
+          {adding && <AddRow onAdd={add} onCancel={()=>setAdding(false)} defaultCat={tab==="all"?"renewals":tab}/>}
+
+          <div className="table-head">
+            <div style={{flex:"2 1 0"}}>Клиент / категория</div>
+            <div style={{flex:"1 1 0",textAlign:"right"}}>План ₸</div>
+            <div style={{flex:"1 1 0",textAlign:"center"}}>Вероятность</div>
+            <div style={{flex:"1 1 0",textAlign:"right"}}>Прогноз ₸</div>
+            <div style={{flex:"1.2 1 0"}}>Статус</div>
+            <div style={{flex:"1 1 0"}}>Дедлайн</div>
+            <div style={{width:28}}></div>
+          </div>
+
+          <div>
+            {filtered.length===0 && <div className="empty">Пока пусто. Нажми «Клиент», чтобы добавить первую сделку.</div>}
+            {filtered.map(r=> <Row key={r.id} r={r} onPatch={patch} onRemove={remove}/>)}
+          </div>
+        </div>
+
+        <aside className="aside">
+          <Panel title="Ближайшие оплаты" icon={<Calendar size={15}/>}>
+            {calc.soon.length===0 && <div className="aside-empty">Открытых дедлайнов нет.</div>}
+            <div style={{display:"flex",flexDirection:"column",gap:8}}>
+              {calc.soon.slice(0,8).map(r=>(
+                <div key={r.id} className={"deadline"+(r.overdue?" over":"")}>
+                  <div className="dl-date">{r.overdue?<AlertTriangle size={13}/>:<Clock size={13}/>}{fmtDate(r.due)}</div>
+                  <div className="dl-client">{r.client}</div>
+                  <div className="dl-sum">{fmt(r.plan)} ₸</div>
+                </div>
+              ))}
+            </div>
+          </Panel>
+
+          <Panel title="Мой статус по сделкам" icon={<Target size={15}/>}>
+            <div className="status-grid">
+              {Object.entries(STATUS).map(([k,v])=>{
+                const I = v.icon;
+                return (
+                  <div key={k} className={"statusbox "+v.tone}>
+                    <I size={15}/>
+                    <span className="sb-count">{calc.statusCount[k]||0}</span>
+                    <span className="sb-label">{v.label}</span>
+                  </div>
+                );
+              })}
+            </div>
+          </Panel>
+
+          <Panel title="План → прогноз → разрыв" icon={<Award size={15}/>}>
+            <FunnelBars all={calc.all}/>
+          </Panel>
+        </aside>
+      </div>
+
+      <footer className="foot">
+        Прогноз = план × вероятность (70–80% → ×0.75, 50/50 → ×0.5, &lt;30% → ×0.25).
+        Оплаченные считаются по факту, отказы исключаются. Бонус — {Math.round(BONUS_RATE*100)}% от прогноза.
+        Данные сохраняются только у тебя, в этом браузере.
+      </footer>
+    </div>
+  );
+}
+
+function Row({ r, onPatch, onRemove }){
+  const [open,setOpen] = useState(false);
+  const fore = r.status==="paid" ? (r.fact||r.plan) : r.status==="lost" ? 0 : r.plan*PROB[r.prob].w;
+  const St = STATUS[r.status];
+  const overdue = r.status!=="paid" && r.status!=="lost" && r.due && r.due<todayISO();
+  return (
+    <div className="row">
+      <div className="rowmain">
+        <div style={{flex:"2 1 0",minWidth:0}}>
+          <input className="cell-text" value={r.client} onChange={e=>onPatch(r.id,"client",e.target.value)}/>
+          <select className="catsel" value={r.cat} onChange={e=>onPatch(r.id,"cat",e.target.value)}>
+            {CATS.map(c=> <option key={c.id} value={c.id}>{c.label}</option>)}
+          </select>
+        </div>
+        <div style={{flex:"1 1 0"}}>
+          <input className="cell-num" type="number" value={r.plan} onChange={e=>onPatch(r.id,"plan",Number(e.target.value))}/>
+        </div>
+        <div style={{flex:"1 1 0",display:"flex",justifyContent:"center"}}>
+          <div className="probpick">
+            {Object.entries(PROB).map(([k,v])=>(
+              <button key={k} className={"prob "+k+(r.prob===k?" on":"")} onClick={()=>onPatch(r.id,"prob",k)} title={v.label}>{v.label}</button>
+            ))}
+          </div>
+        </div>
+        <div style={{flex:"1 1 0",textAlign:"right",fontFamily:"var(--mono)",fontWeight:600,color:r.status==="lost"?"var(--ink-3)":"var(--ink-1)"}}>{fmt(fore)}</div>
+        <div style={{flex:"1.2 1 0"}}>
+          <select className={"status "+St.tone} value={r.status} onChange={e=>onPatch(r.id,"status",e.target.value)}>
+            {Object.entries(STATUS).map(([k,v])=> <option key={k} value={k}>{v.label}</option>)}
+          </select>
+        </div>
+        <div style={{flex:"1 1 0"}}>
+          <input className={"cell-date"+(overdue?" over":"")} type="date" value={r.due||""} onChange={e=>onPatch(r.id,"due",e.target.value)}/>
+        </div>
+        <button className="rowtoggle" onClick={()=>setOpen(o=>!o)} title="Детали">
+          <ChevronDown size={16} className="chev" style={{transform:open?"rotate(180deg)":"none"}}/>
+        </button>
+      </div>
+      {open && (
+        <div className="rowdetail">
+          <div style={{flex:1}}>
+            <label className="dlabel">Факт оплачено, ₸</label>
+            <input className="dinput" type="number" value={r.fact} onChange={e=>onPatch(r.id,"fact",Number(e.target.value))}/>
+          </div>
+          <div style={{flex:3}}>
+            <label className="dlabel">Комментарий / проделанная работа</label>
+            <input className="dinput" value={r.note} placeholder="причина, ЛПР, следующий шаг…" onChange={e=>onPatch(r.id,"note",e.target.value)}/>
+          </div>
+          <button className="delbtn" onClick={()=>onRemove(r.id)}><Trash2 size={14}/> Удалить</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AddRow({ onAdd, onCancel, defaultCat }){
+  const [f,setF] = useState({ cat:defaultCat, client:"", plan:0, prob:"mid", fact:0, status:"planned", due:dPlus(7), note:"" });
+  const ok = f.client.trim().length>0;
+  return (
+    <div className="addrow">
+      <select className="ainput" value={f.cat} onChange={e=>setF({...f,cat:e.target.value})}>
+        {CATS.map(c=> <option key={c.id} value={c.id}>{c.label}</option>)}
+      </select>
+      <input className="ainput" style={{flex:2}} placeholder="название клиента" value={f.client} autoFocus
+        onChange={e=>setF({...f,client:e.target.value})}
+        onKeyDown={e=> e.key==="Enter" && ok && onAdd(f)}/>
+      <input className="ainput" type="number" placeholder="план ₸" value={f.plan||""} onChange={e=>setF({...f,plan:Number(e.target.value)})}/>
+      <input className="ainput" type="date" value={f.due} onChange={e=>setF({...f,due:e.target.value})}/>
+      <button className="addconfirm" disabled={!ok} onClick={()=>onAdd(f)}>Добавить</button>
+      <button className="addcancel" onClick={onCancel}><X size={16}/></button>
+    </div>
+  );
+}
+
+function FunnelBars({ all }){
+  const max = Math.max(1, all.plan);
+  const bars = [
+    { label:"План", v:all.plan, color:"var(--ink-2)" },
+    { label:"Прогноз", v:all.forecast, color:"var(--accent)" },
+    { label:"Факт оплачено", v:all.factPaid, color:"var(--good)" },
+    { label:"Разрыв до плана", v:all.gap, color:"var(--bad)" },
+  ];
+  return (
+    <div style={{display:"flex",flexDirection:"column",gap:10}}>
+      {bars.map(b=>(
+        <div key={b.label}>
+          <div className="mb-top"><span className="mb-name">{b.label}</span><span className="mb-val">{fmt(b.v)} ₸</span></div>
+          <div className="mb-track"><div className="mb-fill" style={{width:Math.min(100,(b.v/max)*100)+"%",background:b.color}}></div></div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Coverage({ value }){
+  const pct = Math.min(100, Math.round(value*100));
+  const tone = value>=1 ? "var(--good)" : value>=0.7 ? "var(--accent)" : "var(--warn)";
+  return (
+    <div style={{marginTop:14}}>
+      <div className="cov-top">
+        <span className="cov-label">ПОКРЫТИЕ ПЛАНА</span>
+        <span className="cov-pct" style={{color:tone}}>{pct}%</span>
+      </div>
+      <div className="cov-track"><div className="cov-fill" style={{width:pct+"%",background:tone}}></div></div>
+    </div>
+  );
+}
+
+function Panel({ title, icon, children }){
+  return (
+    <div className="panel">
+      <div className="panel-head">{icon}<span>{title}</span></div>
+      {children}
+    </div>
+  );
+}
+
+function fmtDate(iso){
+  if(!iso) return "—";
+  const d = new Date(iso+"T00:00:00");
+  return d.toLocaleDateString("ru-RU",{day:"2-digit",month:"short"});
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
